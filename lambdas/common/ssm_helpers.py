@@ -12,6 +12,9 @@ from lambdas.common.logger import get_logger
 log = get_logger(__file__)
 
 __SPOTIFY_ROOT = f'/{PRODUCT}/spotify/'
+# xomify owns the Spotify app; reading its params directly means a secret
+# rotation there needs no apply here (#40).
+__XOMIFY_SPOTIFY_ROOT = '/xomify/spotify/'
 __API_ROOT = f'/{PRODUCT}/api/'
 __INGEST_ROOT = f'/{PRODUCT}/ingest/'
 __SOUNDCLOUD_ROOT = f'/{PRODUCT}/soundcloud/'
@@ -72,10 +75,8 @@ def put_ssm_param(name: str, value: str, secure: bool = True) -> None:
 def __getattr__(name: str) -> str:
     """Module-level __getattr__ for lazy SSM parameter access."""
     param_map = {
-        # Xomtracks' OWN Spotify app credentials -- self-contained per
-        # PLAN.md Option 3, does not reuse xomify's SSM params.
-        'SPOTIFY_CLIENT_ID': f'{__SPOTIFY_ROOT}CLIENT_ID',
-        'SPOTIFY_CLIENT_SECRET': f'{__SPOTIFY_ROOT}CLIENT_SECRET',
+        'SPOTIFY_CLIENT_ID': f'{__XOMIFY_SPOTIFY_ROOT}CLIENT_ID',
+        'SPOTIFY_CLIENT_SECRET': f'{__XOMIFY_SPOTIFY_ROOT}CLIENT_SECRET',
         # Per-user OAuth redirect URI (Phase 2) -- the frontend callback route
         # Spotify redirects back to after consent. Read server-side so the
         # authorize URL (auth_spotify_login) and the code exchange

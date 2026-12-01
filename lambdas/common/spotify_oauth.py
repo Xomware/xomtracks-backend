@@ -7,7 +7,7 @@ xomify's client -- see .claude/CLAUDE.md) so the confidential-client OAuth
 code exchange is a first-class, testable xomtracks module rather than drift
 against the vendored file.
 
-Two pure-ish edges, both reading the reused `/xomtracks/spotify/*` app
+Two pure-ish edges, both reading the xomify `/xomify/spotify/*` app
 credentials lazily from SSM (module-object access, never `from ... import
 NAME`, so the SSM fetch stays deferred/testable -- same rationale as
 spotify.py's docstring):

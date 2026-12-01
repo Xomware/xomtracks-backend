@@ -27,7 +27,7 @@ matching module) -- that is the state the product/UI already understands as
 
 Auth: read-only catalog access (GET /tracks, /search) only, so the sweep
 authenticates with a Spotify *app* token via the client-credentials flow
-(Spotify(app_only=True)) using the /xomtracks/spotify/* app credentials --
+(Spotify(app_only=True)) using xomify's /xomify/spotify/* app credentials --
 no user refresh token, no users-table row required.
 
 Rate limits: Spotify 429s are retried with exponential backoff (honoring
