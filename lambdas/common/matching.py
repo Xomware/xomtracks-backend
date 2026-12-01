@@ -368,7 +368,8 @@ async def match_share(
         return await _match_spotify(url, spotify)
 
     if platform == "soundcloud":
-        return await _match_via_resolver(url, spotify, soundcloud_resolver, threshold, "soundcloud")
+        hint = (share.get("hintTitle"), share.get("hintArtist") or "") if share.get("hintTitle") else None
+        return await _match_via_resolver(url, spotify, soundcloud_resolver, threshold, "soundcloud", hint)
 
     if platform == "apple":
         return await _match_via_resolver(url, spotify, apple_resolver, threshold, "apple")
@@ -390,12 +391,23 @@ async def _match_spotify(url: str, spotify) -> dict:
     return _spotify_result(track, "matched", 1.0)
 
 
-async def _match_via_resolver(url: str, spotify, resolver, threshold: float, platform: str) -> dict:
+async def _match_via_resolver(
+    url: str,
+    spotify,
+    resolver,
+    threshold: float,
+    platform: str,
+    hint: tuple[str, str] | None = None,
+) -> dict:
     try:
         resolved = await resolver(url)
     except Exception as err:
         log.warning(f"{platform} resolver failed for {url}: {err}")
-        return _unmatched_result()
+        resolved = None
+
+    if not resolved and hint:
+        log.info(f"{platform} resolve failed for {url}; using extractor hint")
+        resolved = hint
 
     if not resolved:
         return _unmatched_result()

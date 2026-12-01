@@ -65,6 +65,8 @@ def handler(event: dict, context: Any) -> dict:
         "platform": req.platform,
         "sourceUrl": req.sourceUrl,
         "messageDate": req.messageDate,
+        "hintTitle": req.hintTitle,
+        "hintArtist": req.hintArtist,
         "trackTitle": None,
         "trackArtist": None,
         "resolvedSpotifyId": None,
