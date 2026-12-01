@@ -77,6 +77,31 @@ class TestRunOnceBasics:
         assert load_watermark(state_path) == r3
 
 
+class TestSoundcloudHints:
+    def test_hints_attached_to_soundcloud_shares_only(self, fixture_db_path, state_path):
+        from extractor.run import run_once
+
+        conn = sqlite3.connect(fixture_db_path)
+        chat_a = insert_chat(conn, "guid-a", "thread-a")
+        insert_message(conn, chat_a, "g1", "https://open.spotify.com/track/aaa", 0, 1753000000)
+        insert_message(conn, chat_a, "g2", "https://on.soundcloud.com/bbb", 0, 1753000100)
+        conn.close()
+
+        looked_up = []
+
+        def fake_hints(url):
+            looked_up.append(url)
+            return {"hintTitle": "Song", "hintArtist": "Artist"}
+
+        fake_push, calls = _fake_push_recorder()
+        run_once(fixture_db_path, state_path, "url", "key", push_share=fake_push, resolve_hints=fake_hints)
+
+        by_guid = {c["messageGuid"]: c for c in calls}
+        assert looked_up == ["https://on.soundcloud.com/bbb"]
+        assert by_guid["g2"]["hintTitle"] == "Song"
+        assert "hintTitle" not in by_guid["g1"]
+
+
 class TestRerunDedup:
     def test_rerun_with_no_new_messages_pushes_nothing(self, fixture_db_path, state_path):
         from extractor.run import run_once

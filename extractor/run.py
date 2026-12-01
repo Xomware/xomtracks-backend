@@ -29,6 +29,7 @@ from extractor.ingest_client import push_share as default_push_share
 from extractor.ingest_client import report_run
 from extractor.logging_setup import get_logger
 from extractor.share_builder import build_shares_from_message
+from extractor.soundcloud_hints import fetch_hints
 from extractor.watermark import DEFAULT_STATE_PATH, load_watermark, save_watermark
 
 log = get_logger(__name__)
@@ -44,6 +45,7 @@ def run_once(
     immutable: bool = False,
     push_share=default_push_share,
     resolve_name=None,
+    resolve_hints=None,
 ) -> dict:
     """
     Run a single extractor scan: since-last-watermark -> ingest push ->
@@ -53,6 +55,9 @@ def run_once(
     (extractor.contacts.build_resolver at the real edge); when provided,
     incoming shares carry the sharer's resolved contact name. Injectable so
     tests exercise scans without touching the host's Contacts DB.
+
+    `resolve_hints` is an optional `(url) -> dict` (soundcloud_hints.fetch_hints
+    at the real edge) merged into SoundCloud shares before the push.
 
     Returns a stats dict: scanned, shares_found, shares_pushed, failed,
     new_watermark.
@@ -79,6 +84,8 @@ def run_once(
 
         message_fully_pushed = True
         for share in shares:
+            if resolve_hints and share["platform"] == "soundcloud":
+                share.update(resolve_hints(share["sourceUrl"]))
             ok = push_share(share, ingest_url, bearer_key)
             if ok:
                 shares_pushed += 1
@@ -139,6 +146,7 @@ def main(argv: list[str] | None = None) -> int:
         args.bearer_key,
         immutable=args.immutable,
         resolve_name=resolve_name,
+        resolve_hints=fetch_hints,
     )
     duration_ms = int((time.monotonic() - started) * 1000)
 
