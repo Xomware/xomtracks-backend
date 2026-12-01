@@ -28,5 +28,5 @@ jobs:
         shares_match_override=xomtracks-shares-match_override
         album_art_backfill=
         genre_backfill=
-        matching_sweep=
+        matching_sweep=xomtracks-cron-matching-sweep
         owner_backfill=
