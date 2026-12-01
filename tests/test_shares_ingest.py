@@ -117,6 +117,25 @@ class TestSharesIngestBehavior:
         assert body["data"]["matchStatus"] == "pending"
         assert body["data"]["created"] is True
 
+    def test_stores_extractor_hints(self, ddb_table, ingest_event, mock_context):
+        from lambdas.shares_ingest.handler import handler
+
+        body = {**VALID_BODY, "platform": "soundcloud", "sourceUrl": "https://on.soundcloud.com/abc",
+                "hintTitle": "In This Bih (YDG Remix)", "hintArtist": "Chris Lorenzo"}
+        response = handler(ingest_event(bearer_key="test-ingest-key", body=json.dumps(body)), mock_context)
+        data = json.loads(response["body"])["data"]
+
+        assert data["hintTitle"] == "In This Bih (YDG Remix)"
+        assert data["hintArtist"] == "Chris Lorenzo"
+
+    def test_oversized_hint_is_400(self, ddb_table, ingest_event, mock_context):
+        from lambdas.shares_ingest.handler import handler
+
+        body = {**VALID_BODY, "hintTitle": "x" * 301}
+        response = handler(ingest_event(bearer_key="test-ingest-key", body=json.dumps(body)), mock_context)
+
+        assert response["statusCode"] == 400
+
     def test_duplicate_ingest_is_idempotent(self, ddb_table, ingest_event, mock_context):
         from lambdas.shares_ingest.handler import handler
 

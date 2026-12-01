@@ -237,6 +237,77 @@ class TestMatchShareSoundcloudBranch:
         assert result["matchStatus"] == "unmatched"
 
 
+class TestMatchShareSoundcloudHints:
+    @pytest.mark.asyncio
+    async def test_failed_resolve_falls_back_to_hints(self):
+        share = {
+            "platform": "soundcloud",
+            "sourceUrl": "https://on.soundcloud.com/abc",
+            "hintTitle": "Blinding Lights",
+            "hintArtist": "The Weeknd",
+        }
+        spotify = FakeSpotify(search_results=[_spotify_track("t1", "Blinding Lights", "The Weeknd")])
+
+        async def forbidden_resolver(url):
+            return None
+
+        result = await match_share(share, spotify, soundcloud_resolver=forbidden_resolver)
+
+        assert result["matchStatus"] == "matched"
+        assert result["resolvedSpotifyId"] == "t1"
+        assert spotify.search_calls == ["The Weeknd Blinding Lights"]
+
+    @pytest.mark.asyncio
+    async def test_raising_resolve_falls_back_to_hints(self):
+        share = {"platform": "soundcloud", "sourceUrl": "https://on.soundcloud.com/abc", "hintTitle": "Blinding Lights"}
+        spotify = FakeSpotify(search_results=[_spotify_track("t1", "Blinding Lights", "The Weeknd")])
+
+        async def failing_resolver(url):
+            raise RuntimeError("403")
+
+        result = await match_share(share, spotify, soundcloud_resolver=failing_resolver)
+
+        assert result["matchStatus"] == "matched"
+        assert spotify.search_calls == ["Blinding Lights"]
+
+    @pytest.mark.asyncio
+    async def test_successful_resolve_wins_over_hints(self):
+        share = {
+            "platform": "soundcloud",
+            "sourceUrl": "https://soundcloud.com/a/b",
+            "hintTitle": "Stale Hint",
+            "hintArtist": "Nobody",
+        }
+        spotify = FakeSpotify(search_results=[_spotify_track("t1", "Blinding Lights", "The Weeknd")])
+
+        async def fake_resolver(url):
+            return ("Blinding Lights", "The Weeknd")
+
+        result = await match_share(share, spotify, soundcloud_resolver=fake_resolver)
+
+        assert result["matchStatus"] == "matched"
+        assert spotify.search_calls == ["The Weeknd Blinding Lights"]
+
+    @pytest.mark.asyncio
+    async def test_unmatched_hint_keeps_hint_title(self):
+        share = {
+            "platform": "soundcloud",
+            "sourceUrl": "https://on.soundcloud.com/abc",
+            "hintTitle": "Exclusive VIP Bootleg",
+            "hintArtist": "Underground DJ",
+        }
+        spotify = FakeSpotify(search_results=[_spotify_track("t1", "Nothing Alike", "Someone Else")])
+
+        async def forbidden_resolver(url):
+            return None
+
+        result = await match_share(share, spotify, soundcloud_resolver=forbidden_resolver)
+
+        assert result["matchStatus"] == "unmatched"
+        assert result["trackTitle"] == "Exclusive VIP Bootleg"
+        assert result["trackArtist"] == "Underground DJ"
+
+
 class TestSoundcloudShortLinkResolution:
     """
     default_soundcloud_resolver must canonicalize SoundCloud short/share

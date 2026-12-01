@@ -38,6 +38,10 @@ class ShareIngestRequest(BaseModel):
     # => legacy single-tenant write, back-compat preserved.
     ownerId: str | None = None
     ownerDirection: str | None = None  # derived server-side as `<ownerId>#<direction>`
+    # Title/artist the extractor resolved on its own network. SoundCloud 403s
+    # api-v2 from AWS, so the matcher falls back to these (#40).
+    hintTitle: str | None = Field(default=None, max_length=300)
+    hintArtist: str | None = Field(default=None, max_length=300)
 
     @field_validator("messageGuid", "sourceUrl")
     @classmethod
