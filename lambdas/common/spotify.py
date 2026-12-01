@@ -49,7 +49,7 @@ class Spotify:
         # refresh token. Valid ONLY for the public, read-only endpoints the
         # cross-platform matcher uses (GET /tracks, /search); it grants no
         # user scope (no playlist writes). Lets the matching sweep run with
-        # just the /xomtracks/spotify/* app credentials -- no per-user
+        # just xomify's /xomify/spotify/* app credentials -- no per-user
         # refresh token, no users-table row required.
         self.app_only = app_only
         user = user or {}
