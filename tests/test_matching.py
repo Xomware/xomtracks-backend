@@ -308,6 +308,67 @@ class TestMatchShareSoundcloudHints:
         assert result["trackArtist"] == "Underground DJ"
 
 
+class TestRemixVersions:
+    @pytest.mark.asyncio
+    async def test_remix_does_not_match_the_original(self):
+        share = {"platform": "soundcloud", "sourceUrl": "https://soundcloud.com/itsydg/x"}
+        spotify = FakeSpotify(search_results=[_spotify_track("orig", "In This Bih'", "Chris Lorenzo")])
+
+        async def resolver(url):
+            return ("Chris Lorenzo - In This Bih (YDG Remix)", "YDG")
+
+        result = await match_share(share, spotify, soundcloud_resolver=resolver)
+
+        assert result["matchStatus"] == "unmatched"
+        assert result["resolvedSpotifyId"] is None
+
+    @pytest.mark.asyncio
+    async def test_remix_matches_the_same_remix(self):
+        share = {"platform": "soundcloud", "sourceUrl": "https://soundcloud.com/roneelive/x"}
+        spotify = FakeSpotify(search_results=[
+            _spotify_track("orig", "New York I Missed You", "Dom Dolla"),
+            _spotify_track("rmx", "New York I Missed You - Ronee Remix", "Dom Dolla"),
+        ])
+
+        async def resolver(url):
+            return ("New York I Missed You - Ronee Remix", "Dom Dolla")
+
+        result = await match_share(share, spotify, soundcloud_resolver=resolver)
+
+        assert result["matchStatus"] == "matched"
+        assert result["resolvedSpotifyId"] == "rmx"
+
+    @pytest.mark.asyncio
+    async def test_other_remixer_is_not_the_same_version(self):
+        share = {"platform": "soundcloud", "sourceUrl": "https://soundcloud.com/a/b"}
+        spotify = FakeSpotify(search_results=[_spotify_track("rmx", "In This Bih' (Other Remix)", "Chris Lorenzo")])
+
+        async def resolver(url):
+            return ("In This Bih (YDG Remix)", "Chris Lorenzo")
+
+        result = await match_share(share, spotify, soundcloud_resolver=resolver)
+
+        assert result["matchStatus"] == "unmatched"
+
+    @pytest.mark.asyncio
+    async def test_plain_title_is_unaffected(self):
+        share = {"platform": "soundcloud", "sourceUrl": "https://soundcloud.com/a/b"}
+        spotify = FakeSpotify(search_results=[_spotify_track("t1", "Blinding Lights", "The Weeknd")])
+
+        async def resolver(url):
+            return ("Blinding Lights", "The Weeknd")
+
+        result = await match_share(share, spotify, soundcloud_resolver=resolver)
+
+        assert result["matchStatus"] == "matched"
+        assert result["resolvedSpotifyId"] == "t1"
+
+    def test_markerless_vip_is_unaffected(self):
+        from lambdas.common.matching import same_version
+
+        assert same_version("Song (VIP)", {"name": "Song"})
+
+
 class TestSoundcloudShortLinkResolution:
     """
     default_soundcloud_resolver must canonicalize SoundCloud short/share

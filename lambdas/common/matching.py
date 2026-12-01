@@ -135,6 +135,26 @@ def _unmatched_result(title: str | None = None, artist: str | None = None) -> di
     }
 
 
+# "(YDG Remix)", "- Ronee Remix", "[Skrillex VIP]": an opener, the remixer,
+# then the marker. A bare "(VIP)" has no remixer and is left alone.
+_REMIX = re.compile(
+    r"[(\[\-\u2013]\s*([^()\[\]\-\u2013]+?)\s+(remix|edit|bootleg|flip|vip|rework)\b",
+    re.IGNORECASE,
+)
+
+
+def same_version(source_title: str, candidate: dict) -> bool:
+    """A remix only matches a candidate naming the same marker and remixer.
+    token_set_ratio ignores the extra words, so without this the original
+    scores ~0.9 against its own remix (#40)."""
+    found = _REMIX.search(source_title or "")
+    if not found:
+        return True
+    remixer, marker = (g.strip().lower() for g in found.groups())
+    name = (candidate.get("name") or "").lower()
+    return remixer in name and re.search(rf"\b{marker}\b", name) is not None
+
+
 def fuzzy_best_match(
     title: str,
     artist: str,
@@ -414,7 +434,7 @@ async def _match_via_resolver(
 
     title, artist = resolved
     query = f"{artist} {title}".strip()
-    candidates = await spotify.aiohttp_search_track(query)
+    candidates = [c for c in await spotify.aiohttp_search_track(query) if same_version(title, c)]
 
     best, score = fuzzy_best_match(title, artist, candidates)
     if not best or score < threshold:
